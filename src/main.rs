@@ -90,7 +90,7 @@ fn walk_dir (path :&Path)->[u8;20]{
     let mut header_content_vev = format!("tree {}\0", content.len()).as_bytes().to_vec();
     header_content_vev.extend_from_slice(content.as_slice());
     let hash = git_object_hash("tree", content.as_slice());
-    let raw_hash: [u8; 20] = git_object_hash_raw("blob", content.as_slice());
+    let raw_hash: [u8; 20] = git_object_hash_raw("tree", content.as_slice());
     let folder = &hash[0..2];
     let file  =  &hash[2..];
     let path = format!(".git/objects/{}/{}", folder, file);
@@ -157,8 +157,7 @@ fn main() {
             }
        }else if args.get(1).unwrap() == "write-tree" {
             let text = walk_dir(path.as_path().as_ref());
-           let hex_str :String= text.iter().map(|b| format!("{:02x}", b)).collect();
-            println!("{}", hex_str);
+            println!("{}", text.iter().map(|b| format!("{:02x}", b)).collect::<String>());
        }
     }
 }
