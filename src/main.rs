@@ -2,17 +2,35 @@ extern crate core;
 
 #[allow(unused_imports)]
 use std::env;
+use std::fmt::format;
 #[allow(unused_imports)]
 use std::fs;
 use flate2::read::ZlibDecoder;
-use std::fs::File;
+use std::fs::{read_to_string, File};
 use std::io::{self, Read};
+use flate2::write::ZlibEncoder;
+use flate2::Compression;
+use std::io::{Write};
+use std::path::Path;
+use sha1::{Digest, Sha1};
+
+fn git_object_hash(obj_type: &str, content: &[u8]) -> String {
+    let mut hasher = Sha1::new();
+    hasher.update(format!("{} {}\0", obj_type, content.len()).as_bytes());
+    hasher.update(content);
+    format!("{:x}", hasher.finalize())
+}
 fn decompress_object(path: &str) -> io::Result<Vec<u8>> {
     let file = File::open(path)?;
     let mut decoder = ZlibDecoder::new(file);
     let mut out = Vec::new();
     decoder.read_to_end(&mut out)?;
     Ok(out)
+}
+fn compress_object(raw_data :&[u8]) -> io::Result<Vec<u8>> {
+    let mut encoder = ZlibEncoder::new(Vec::new(), Compression::default());
+    encoder.write_all(raw_data)?;
+    encoder.finish()
 }
 fn parser(content : &str) ->&str{
    return &content[content.find('\0').unwrap()+1..];
@@ -36,7 +54,17 @@ fn main() {
            let path = format!(".git/objects/{}/{}", folder, file);
            let context = decompress_object(&path).expect("wrong path");
            print!("{}",parser(str::from_utf8(&context).unwrap()));
-           // print!("{}",str::from_utf8(&context).unwrap());
+       }else if args.get(1).unwrap() == "hash-object" && args.get(2).unwrap() == "-w" {
+             let file = args.get(3).unwrap();
+             let content = read_to_string(file).unwrap();
+             let hash = git_object_hash("blob", content.as_bytes());
+             let folder = &hash[0..2];
+             let file  =  &hash[2..];
+             let path = format!(".git/objects/{}/{}", folder, file);
+             let path_buf = Path::new(&path);
+             fs::create_dir_all(path_buf.parent().unwrap()).unwrap();
+             fs::write(&path, content).unwrap();
+             println!("{}",hash);
        }
     }
 }
