@@ -63,7 +63,8 @@ fn main() {
              let path = format!(".git/objects/{}/{}", folder, file);
              let path_buf = Path::new(&path);
              fs::create_dir_all(path_buf.parent().unwrap()).unwrap();
-             fs::write(&path, content).unwrap();
+             // let temp = String::from_utf8(compress_object(content.as_bytes()).unwrap()).unwrap();
+             fs::write(&path, compress_object(content.as_bytes()).unwrap()).expect("TODO: panic message");
              println!("{}",hash);
        }
     }
