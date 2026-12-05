@@ -42,7 +42,7 @@ fn parser_tree(content:& Vec<u8>)->String{
          let mut content_mut = content[pos + 1..].to_vec();
         while let Some(pos) = content_mut.iter().position(|&b| b == b'\0'){
             let s  = content_mut.iter().position(|&b| b == b' ').unwrap();
-            contexts += &String::from_utf8(content_mut[s+1..pos].to_vec()).unwrap();
+            contexts += &String::from_utf8(content_mut[s..pos].to_vec()).unwrap();
             contexts .push('\n');
             content_mut = content_mut[pos + 1..].to_vec();
         }
