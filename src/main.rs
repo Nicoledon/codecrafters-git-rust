@@ -69,6 +69,8 @@ fn walk_dir (path :&Path)->String{
               let folder = &hash[0..2];
               let file  =  &hash[2..];
               let path = format!(".git/objects/{}/{}", folder, file);
+                let path_buf = Path::new(&path);
+                fs::create_dir_all(path_buf.parent().unwrap()).unwrap();
               fs::write(path, compress_object(format!("blob {}\0{}",file_content.len() , file_content).as_bytes()).unwrap()).expect("TODO: panic message");
         }else if entry.file_type().unwrap().is_dir(){
              let text = walk_dir(&entry.path());
@@ -82,6 +84,8 @@ fn walk_dir (path :&Path)->String{
             let folder = &hash[0..2];
             let file  =  &hash[2..];
             let path = format!(".git/objects/{}/{}", folder, file);
+            let path_buf = Path::new(&path);
+            fs::create_dir_all(path_buf.parent().unwrap()).unwrap();
             fs::write(path, compress_object(header_content.as_bytes()).unwrap()).expect("TODO: panic message");
         }
     }
@@ -150,6 +154,8 @@ fn main() {
            let folder = &hash[0..2];
            let file  =  &hash[2..];
            let path = format!(".git/objects/{}/{}", folder, file);
+           let path_buf = Path::new(&path);
+           fs::create_dir_all(path_buf.parent().unwrap()).unwrap();
            fs::write(path, compress_object(header_content.as_bytes()).unwrap()).expect("TODO: panic message");
        }
     }
