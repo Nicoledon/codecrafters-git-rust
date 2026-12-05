@@ -51,7 +51,7 @@ fn git_file_mode(path: &Path) -> io::Result<&'static str> {
         Ok("100644")
     }
 }
-fn walk_dir (path :&Path)->String{
+fn walk_dir (path :&Path)->[u8;20]{
     let mut entries: Vec<DirEntry> = fs::read_dir(path).unwrap()
         .collect::<Result<Vec<_>, io::Error>>().unwrap();
     entries.sort_by_key(|entry| entry.file_name());
@@ -65,7 +65,6 @@ fn walk_dir (path :&Path)->String{
               content.push(b' ');
             content.extend_from_slice(entry.file_name().as_encoded_bytes()); // 替代 entry.file_name().to_str()...
             content.push(0);                                         // 替代 content.push('\0')
-              content.push(0);
 
             let file_content: Vec<u8> = std::fs::read(entry.path()).unwrap();
             let raw_hash: [u8; 20] = git_object_hash_raw("blob", &file_content);
@@ -84,20 +83,21 @@ fn walk_dir (path :&Path)->String{
             content.extend_from_slice("40000".as_bytes());
             content.push(b' ' );
             content.extend_from_slice(entry.file_name().as_encoded_bytes()); // 替代 entry.file_name().to_str()...
-            content.push(b'0');
-            content.extend_from_slice(text.as_bytes());
+            content.push(0);
+            content.extend_from_slice(text.as_slice());
         }
     }
     let mut header_content_vev = format!("tree {}\0", content.len()).as_bytes().to_vec();
     header_content_vev.extend_from_slice(content.as_slice());
     let hash = git_object_hash("tree", content.as_slice());
+    let raw_hash: [u8; 20] = git_object_hash_raw("blob", content.as_slice());
     let folder = &hash[0..2];
     let file  =  &hash[2..];
     let path = format!(".git/objects/{}/{}", folder, file);
     let path_buf = Path::new(&path);
     fs::create_dir_all(path_buf.parent().unwrap()).unwrap();
     fs::write(path, compress_object(header_content_vev.as_slice()).unwrap()).expect("TODO: panic message");
-    return hash;
+    return raw_hash;
 }
 fn parser_tree(content:& Vec<u8>)->Vec<String>{
     let mut contexts = Vec::new();
@@ -157,7 +157,8 @@ fn main() {
             }
        }else if args.get(1).unwrap() == "write-tree" {
             let text = walk_dir(path.as_path().as_ref());
-            println!("{}", text);
+           let hex_str :String= text.iter().map(|b| format!("{:02x}", b)).collect();
+            println!("{}", hex_str);
        }
     }
 }
