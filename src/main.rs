@@ -69,6 +69,7 @@ fn main() {
        }else if args.get(1).unwrap() == "ls-tree"  {
             if args.get(2).unwrap() == "-name-only" {
                 let hash = args.get(3).unwrap();
+                println!("{}",hash);
                 let folder = &hash[0..2];
                 let file  =  &hash[2..];
                 let path = format!(".git/objects/{}/{}", folder, file);
