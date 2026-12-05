@@ -36,20 +36,19 @@ fn compress_object(raw_data :&[u8]) -> io::Result<Vec<u8>> {
 fn parser(content : &str) ->&str{
    return &content[content.find('\0').unwrap()+1..];
 }
-fn parser_tree(content:&Vec<u8>)->String{
-    let mut context = String::new();
+fn parser_tree(content:& Vec<u8>)->Vec<String>{
+    let mut contexts = Vec::new();
     if let Some(pos) = content.iter().position(|&b| b == b'\0'){
-        context += str::from_utf8(&content[..pos]).unwrap();
-        context += '\0'.to_string().as_str();
-        let mut content_mut = content[pos+1..].to_vec();
-        if let Some(pos) = content_mut.iter().position(|&b| b == b'\0'){
-            context += str::from_utf8(&content_mut[..pos]).unwrap();
-            context += '\0'.to_string().as_str();
-            // content_mut = content_mut[pos+1..].to_vec();
+         let mut content_mut = content[pos + 1..].to_vec();
+        while let Some(pos) = content_mut.iter().position(|&b| b == b'\0'){
+            let s  = content_mut.iter().position(|&b| b == b' ').unwrap();
+            contexts.push(String::from_utf8(content_mut[s..pos].to_vec()).unwrap());
+            content_mut = content_mut[pos + 1..].to_vec();
         }
     }
-    return context;
+    return contexts;
 }
+
 fn main() {
     // You can use print statements as follows for debugging, they'll be visible when running tests.
     eprintln!("Logs from your program will appear here!");
@@ -88,7 +87,9 @@ fn main() {
                 let file  =  &hash[2..];
                 let path = format!(".git/objects/{}/{}", folder, file);
                 let context = decompress_object(&path).expect("wrong path");
-                print!("{}",parser_tree(&context));
+                for s in parser_tree(&context){
+                    println!("{}", s);
+                }
             }
        }
     }
