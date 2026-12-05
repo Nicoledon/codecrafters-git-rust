@@ -17,12 +17,15 @@ use std::path::{Path, PathBuf};
 use std::string;
 use std::thread::current;
 use sha1::{Digest, Sha1};
-
-fn git_object_hash(obj_type: &str, content: &[u8]) -> String {
+fn git_object_hash_raw(obj_type: &str, content: &[u8]) -> [u8; 20] {
     let mut hasher = Sha1::new();
     hasher.update(format!("{} {}\0", obj_type, content.len()).as_bytes());
     hasher.update(content);
-    format!("{:x}", hasher.finalize())
+    hasher.finalize().into()
+}
+fn git_object_hash(obj_type: &str, content: &[u8]) -> String {
+    let raw = git_object_hash_raw(obj_type, content);
+    raw.iter().map(|b| format!("{:02x}", b)).collect()
 }
 fn decompress_object(path: &str) -> io::Result<Vec<u8>> {
     let file = File::open(path)?;
@@ -71,7 +74,7 @@ fn walk_dir (path :&Path)->String{
               let file  =  &hash[2..];
               let path = format!(".git/objects/{}/{}", folder, file);
               let path_buf = Path::new(&path);
-                fs::create_dir_all(path_buf.parent().unwrap()).unwrap();
+              fs::create_dir_all(path_buf.parent().unwrap()).unwrap();
               fs::write(path, compress_object(format!("blob {}\0{}",file_content.len() , file_content).as_bytes()).unwrap()).expect("TODO: panic message");
         }else if entry.file_type().unwrap().is_dir(){
             let text = walk_dir(&entry.path());
