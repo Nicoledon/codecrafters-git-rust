@@ -41,6 +41,12 @@ fn parser_tree(content:&Vec<u8>)->String{
     if let Some(pos) = content.iter().position(|&b| b == b'\0'){
         context += str::from_utf8(&content[..pos]).unwrap();
         context += '\0'.to_string().as_str();
+        let mut content_mut = content[pos+1..].to_vec();
+        while let Some(pos) = content_mut.iter().position(|&b| b == b'\0'){
+            context += str::from_utf8(&content_mut[..pos]).unwrap();
+            context += '\0'.to_string().as_str();
+            content_mut = content_mut[pos+1..].to_vec();
+        }
     }
     return context;
 }
