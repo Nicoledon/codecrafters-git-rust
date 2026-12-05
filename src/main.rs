@@ -51,49 +51,60 @@ fn git_file_mode(path: &Path) -> io::Result<&'static str> {
         Ok("100644")
     }
 }
-fn walk_dir (path :&Path)->String{
+fn store_object(obj_type: &str, content: &[u8]) -> (String, [u8; 20]) {
+    let raw = git_object_hash_raw(obj_type, content);
+    let hash: String = raw.iter().map(|b| format!("{:02x}", b)).collect();
+    let obj_path = format!(".git/objects/{}/{}", &hash[0..2], &hash[2..]);
+    fs::create_dir_all(Path::new(&obj_path).parent().unwrap()).unwrap();
+    let mut stored = format!("{} {}\0", obj_type, content.len()).into_bytes();
+    stored.extend_from_slice(content);
+    fs::write(obj_path, compress_object(&stored).unwrap()).expect("TODO: panic message");
+    (hash, raw)
+}
+fn append_tree_entry(content: &mut Vec<u8>, mode: &str, name: &std::ffi::OsStr, hash: &[u8; 20]) {
+    content.extend_from_slice(mode.as_bytes());
+    content.push(b' ');
+    content.extend_from_slice(name.as_encoded_bytes());
+    content.push(0);
+    content.extend_from_slice(hash);
+}
+fn tree_bytes(path: &Path) -> Vec<u8> {
     let mut entries: Vec<DirEntry> = fs::read_dir(path).unwrap()
         .collect::<Result<Vec<_>, io::Error>>().unwrap();
-    entries.sort_by_key(|entry| entry.file_name());
-    let mut content = String::new();
-    for entry in entries{
-        if entry.file_name() == ".git"{
+    entries.sort_by(|a, b| {
+        let mut name_a = a.file_name().into_encoded_bytes();
+        let mut name_b = b.file_name().into_encoded_bytes();
+        if a.file_type().unwrap().is_dir() {
+            name_a.push(b'/');
+        }
+        if b.file_type().unwrap().is_dir() {
+            name_b.push(b'/');
+        }
+        name_a.cmp(&name_b)
+    });
+    let mut content = Vec::new();
+    for entry in entries {
+        if entry.file_name() == ".git" {
             continue;
-        } else if entry.file_type().unwrap().is_file(){
-              let mode = git_file_mode(entry.path().as_path()).unwrap();
-              content += mode;
-              content += " ";
-              content += entry.file_name().to_str().unwrap();
-              content.push('\0');
-
-              let file_content = read_to_string(entry.path()).unwrap();
-              let hash = git_object_hash("blob", &file_content.as_bytes());
-              content += &hash;
-
-              let folder = &hash[0..2];
-              let file  =  &hash[2..];
-              let path = format!(".git/objects/{}/{}", folder, file);
-              let path_buf = Path::new(&path);
-              fs::create_dir_all(path_buf.parent().unwrap()).unwrap();
-              fs::write(path, compress_object(format!("blob {}\0{}",file_content.len() , file_content).as_bytes()).unwrap()).expect("TODO: panic message");
-        }else if entry.file_type().unwrap().is_dir(){
-            let text = walk_dir(&entry.path());
-            content += "40000";
-            content += " ";
-            content += entry.file_name().to_str().unwrap();
-            content.push('\0');
-            content += &text;
+        } else if entry.file_type().unwrap().is_file() {
+            let mode = git_file_mode(entry.path().as_path()).unwrap();
+            let file_content = fs::read(entry.path()).unwrap();
+            let (_hash, raw) = store_object("blob", &file_content);
+            append_tree_entry(&mut content, mode, &entry.file_name(), &raw);
+        } else if entry.file_type().unwrap().is_dir() {
+            let child = tree_bytes(&entry.path());
+            if child.is_empty() {
+                continue;
+            }
+            let (_hash, raw) = store_object("tree", &child);
+            append_tree_entry(&mut content, "40000", &entry.file_name(), &raw);
         }
     }
-    let header_content = format!("tree {}\0", content.len()) + &content;
-    let hash = git_object_hash("tree", content.as_bytes());
-    let folder = &hash[0..2];
-    let file  =  &hash[2..];
-    let path = format!(".git/objects/{}/{}", folder, file);
-    let path_buf = Path::new(&path);
-    fs::create_dir_all(path_buf.parent().unwrap()).unwrap();
-    fs::write(path, compress_object(header_content.as_bytes()).unwrap()).expect("TODO: panic message");
-    return hash;
+    content
+}
+fn walk_dir(path: &Path) -> String {
+    let content = tree_bytes(path);
+    store_object("tree", &content).0
 }
 fn parser_tree(content:& Vec<u8>)->Vec<String>{
     let mut contexts = Vec::new();
