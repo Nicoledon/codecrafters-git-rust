@@ -40,7 +40,7 @@ fn parser_tree(content:&Vec<u8>)->Vec<String> {
     let mut tree = Vec::new();
     let mut temp = Vec::new();
     for item in content{
-        if *item == '\0' as u8 || *item == '\n' as u8{
+        if  *item == '\n' as u8{
             tree.push(String::from_utf8_lossy(&temp).to_string());
              temp.clear();
         }else{
