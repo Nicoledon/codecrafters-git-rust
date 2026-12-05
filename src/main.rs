@@ -51,6 +51,7 @@ fn git_file_mode(path: &Path) -> io::Result<&'static str> {
 fn walk_dir (path :&Path)->String{
     let mut entries: Vec<DirEntry> = fs::read_dir(path).unwrap()
         .collect::<Result<Vec<_>, io::Error>>().unwrap();
+    entries.sort_by_key(|entry| entry.file_name());
     let mut content = String::new();
     for entry in entries{
         if entry.file_name() == ".git"{
