@@ -12,6 +12,7 @@ use flate2::write::ZlibEncoder;
 use flate2::Compression;
 use std::io::{Write};
 use std::path::Path;
+use std::string;
 use sha1::{Digest, Sha1};
 
 fn git_object_hash(obj_type: &str, content: &[u8]) -> String {
@@ -34,6 +35,19 @@ fn compress_object(raw_data :&[u8]) -> io::Result<Vec<u8>> {
 }
 fn parser(content : &str) ->&str{
    return &content[content.find('\0').unwrap()+1..];
+}
+fn parser_tree(content:&Vec<u8>)->Vec<String> {
+    let mut tree = Vec::new();
+    let mut temp = Vec::new();
+    for item in content{
+        if *item == '\0' as u8{
+            tree.push(str::from_utf8(&temp).unwrap().to_string());
+             temp.clear();
+        }else{
+            temp.push(item.clone());
+        }
+    }
+    return tree
 }
 fn main() {
     // You can use print statements as follows for debugging, they'll be visible when running tests.
@@ -74,7 +88,10 @@ fn main() {
                 let path = format!(".git/objects/{}/{}", folder, file);
                 let context = decompress_object(&path).expect("wrong path");
                 // println!("{:?}",context);
-                print!("{}",str::from_utf8(&context).unwrap());
+                let tree = parser_tree(&context);
+                for t in tree{
+                    println!("{}", t);
+                }
             }
        }
     }
