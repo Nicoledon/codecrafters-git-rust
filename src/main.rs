@@ -36,18 +36,8 @@ fn compress_object(raw_data :&[u8]) -> io::Result<Vec<u8>> {
 fn parser(content : &str) ->&str{
    return &content[content.find('\0').unwrap()+1..];
 }
-fn parser_tree(content:&Vec<u8>)->Vec<String> {
-    let mut tree = Vec::new();
-    let mut temp = Vec::new();
-    for item in content{
-        if *item == '\0' as u8{
-            tree.push(String::from_utf8_lossy(&temp).to_string());
-             temp.clear();
-        }else{
-            temp.push(item.clone());
-        }
-    }
-    return tree
+fn parser_tree(content:&Vec<u8>)-> String{
+    String::from_utf8_lossy(&content).to_string()
 }
 fn main() {
     // You can use print statements as follows for debugging, they'll be visible when running tests.
@@ -89,9 +79,7 @@ fn main() {
                 let context = decompress_object(&path).expect("wrong path");
                 // println!("{:?}",context);
                 let tree = parser_tree(&context);
-                for t in tree{
-                    println!("{}", t);
-                }
+                println!("{}", tree);
             }
        }
     }
