@@ -64,9 +64,17 @@ fn main() {
              let path_buf = Path::new(&path);
              fs::create_dir_all(path_buf.parent().unwrap()).unwrap();
              let header_content = format!("blob {}\0", content.len()) + &content;
-             // let temp = String::from_utf8(compress_object(content.as_bytes()).unwrap()).unwrap();
              fs::write(&path, compress_object(header_content.as_bytes()).unwrap()).expect("TODO: panic message");
              println!("{}",hash);
+       }else if args.get(1).unwrap() == "ls-tree"  {
+            if args.get(2).unwrap() == "-name-only" {
+                let hash = args.get(3).unwrap();
+                let folder = &hash[0..2];
+                let file  =  &hash[2..];
+                let path = format!(".git/objects/{}/{}", folder, file);
+                let context = decompress_object(&path).expect("wrong path");
+                print!("{}",str::from_utf8(&context).unwrap());
+            }
        }
     }
 }
