@@ -88,7 +88,7 @@ fn main() {
                 let path = format!(".git/objects/{}/{}", folder, file);
                 let context = decompress_object(&path).expect("wrong path");
                 for s in parser_tree(&context){
-                    println!("{}", s);
+                    print!("{}\n", s);
                 }
             }
        }
