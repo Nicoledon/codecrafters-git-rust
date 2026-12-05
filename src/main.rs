@@ -2,17 +2,20 @@ extern crate core;
 
 #[allow(unused_imports)]
 use std::env;
+use std::env::current_dir;
 use std::fmt::format;
 #[allow(unused_imports)]
 use std::fs;
 use flate2::read::ZlibDecoder;
-use std::fs::{read_to_string, File};
+use std::fs::{read_to_string, File, DirEntry, FileType};
 use std::io::{self, Read};
 use flate2::write::ZlibEncoder;
 use flate2::Compression;
 use std::io::{Write};
-use std::path::Path;
+use std::os::unix::fs::PermissionsExt;
+use std::path::{Path, PathBuf};
 use std::string;
+use std::thread::current;
 use sha1::{Digest, Sha1};
 
 fn git_object_hash(obj_type: &str, content: &[u8]) -> String {
@@ -36,6 +39,40 @@ fn compress_object(raw_data :&[u8]) -> io::Result<Vec<u8>> {
 fn parser(content : &str) ->&str{
    return &content[content.find('\0').unwrap()+1..];
 }
+fn git_file_mode(path: &Path) -> io::Result<&'static str> {
+    let metadata = fs::symlink_metadata(path)?;
+    let mode = metadata.permissions().mode();
+    if mode & 0o111 != 0 {
+        Ok("100755")
+    } else {
+        Ok("100644")
+    }
+}
+fn walk_dir (path :&Path)->String{
+    let mut entries: Vec<DirEntry> = fs::read_dir(path).unwrap()
+        .collect::<Result<Vec<_>, io::Error>>().unwrap();
+    let mut content = String::new();
+    for entry in entries{
+        if entry.file_name() == ".git"{
+            continue;
+        } else if entry.file_type().unwrap().is_file(){
+              let mode = git_file_mode(entry.path().as_path()).unwrap();
+              content += mode;
+              content += " ";
+              content += entry.file_name().to_str().unwrap();
+              content.push('\0');
+              content += &git_object_hash("blob", &content.as_bytes());
+        }else if entry.file_type().unwrap().is_dir(){
+             let text = walk_dir(&entry.path());
+            content += "40000";
+            content += " ";
+            content += entry.file_name().to_str().unwrap();
+            content.push('\0');
+            content += &text;
+        }
+    }
+    return git_object_hash("tree", &content.as_bytes());
+}
 fn parser_tree(content:& Vec<u8>)->Vec<String>{
     let mut contexts = Vec::new();
     if let Some(pos) = content.iter().position(|&b| b == b'\0'){
@@ -54,6 +91,7 @@ fn main() {
     eprintln!("Logs from your program will appear here!");
     // TODO: Uncomment the code below to pass the first stage
     let args: Vec<String> = env::args().collect();
+    let path :PathBuf = std::env::current_dir().unwrap();
     if args[1] == "init" {
         fs::create_dir(".git").unwrap();
         fs::create_dir(".git/objects").unwrap();
@@ -91,6 +129,8 @@ fn main() {
                     print!("{}\n", s);
                 }
             }
+       }else if args.get(1).unwrap() == "write-tree" {
+             print!("{}", walk_dir(path.as_path().as_ref()));
        }
     }
 }
