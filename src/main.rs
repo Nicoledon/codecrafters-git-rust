@@ -36,18 +36,13 @@ fn compress_object(raw_data :&[u8]) -> io::Result<Vec<u8>> {
 fn parser(content : &str) ->&str{
    return &content[content.find('\0').unwrap()+1..];
 }
-fn parser_tree(content:&Vec<u8>)->Vec<String> {
-    let mut tree = Vec::new();
-    let mut temp = Vec::new();
-    for item in content{
-        if  *item == '\n' as u8{
-            tree.push(String::from_utf8_lossy(&temp).to_string());
-             temp.clear();
-        }else{
-            temp.push(item.clone());
-        }
+fn parser_tree(content:&Vec<u8>)->String{
+    let mut context = String::new();
+    if let Some(pos) = content.iter().position(|&b| b == b'\0'){
+        context += str::from_utf8(&content[..pos]).unwrap();
+        context += '\0'.to_string().as_str();
     }
-    return tree
+    return context;
 }
 fn main() {
     // You can use print statements as follows for debugging, they'll be visible when running tests.
@@ -87,11 +82,7 @@ fn main() {
                 let file  =  &hash[2..];
                 let path = format!(".git/objects/{}/{}", folder, file);
                 let context = decompress_object(&path).expect("wrong path");
-                // println!("{:?}",context);
-                let tree = parser_tree(&context);
-                for t in tree{
-                    println!("{}", t);
-                }
+                print!("{}",parser_tree(&context));
             }
        }
     }
