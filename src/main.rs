@@ -69,27 +69,27 @@ fn walk_dir (path :&Path)->String{
               let folder = &hash[0..2];
               let file  =  &hash[2..];
               let path = format!(".git/objects/{}/{}", folder, file);
-                let path_buf = Path::new(&path);
+              let path_buf = Path::new(&path);
                 fs::create_dir_all(path_buf.parent().unwrap()).unwrap();
               fs::write(path, compress_object(format!("blob {}\0{}",file_content.len() , file_content).as_bytes()).unwrap()).expect("TODO: panic message");
         }else if entry.file_type().unwrap().is_dir(){
-             let text = walk_dir(&entry.path());
+            let text = walk_dir(&entry.path());
             content += "40000";
             content += " ";
             content += entry.file_name().to_str().unwrap();
             content.push('\0');
             content += &text;
-            let header_content = format!("tree {}\0", content.len()) + &content;
-            let hash = git_object_hash("tree", content.as_bytes());
-            let folder = &hash[0..2];
-            let file  =  &hash[2..];
-            let path = format!(".git/objects/{}/{}", folder, file);
-            let path_buf = Path::new(&path);
-            fs::create_dir_all(path_buf.parent().unwrap()).unwrap();
-            fs::write(path, compress_object(header_content.as_bytes()).unwrap()).expect("TODO: panic message");
         }
     }
-    return git_object_hash("tree", &content.as_bytes());
+    let header_content = format!("tree {}\0", content.len()) + &content;
+    let hash = git_object_hash("tree", content.as_bytes());
+    let folder = &hash[0..2];
+    let file  =  &hash[2..];
+    let path = format!(".git/objects/{}/{}", folder, file);
+    let path_buf = Path::new(&path);
+    fs::create_dir_all(path_buf.parent().unwrap()).unwrap();
+    fs::write(path, compress_object(header_content.as_bytes()).unwrap()).expect("TODO: panic message");
+    return hash;
 }
 fn parser_tree(content:& Vec<u8>)->Vec<String>{
     let mut contexts = Vec::new();
@@ -149,14 +149,7 @@ fn main() {
             }
        }else if args.get(1).unwrap() == "write-tree" {
             let text = walk_dir(path.as_path().as_ref());
-           let header_content = format!("tree {}\0", text.len()) + &text;
-           let hash = git_object_hash("tree", text.as_bytes());
-           let folder = &hash[0..2];
-           let file  =  &hash[2..];
-           let path = format!(".git/objects/{}/{}", folder, file);
-           let path_buf = Path::new(&path);
-           fs::create_dir_all(path_buf.parent().unwrap()).unwrap();
-           fs::write(path, compress_object(header_content.as_bytes()).unwrap()).expect("TODO: panic message");
+            println!("{}", text);
        }
     }
 }
