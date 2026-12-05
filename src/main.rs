@@ -73,8 +73,8 @@ fn main() {
                 let file  =  &hash[2..];
                 let path = format!(".git/objects/{}/{}", folder, file);
                 let context = decompress_object(&path).expect("wrong path");
-                println!("{:?}",context);
-                // print!("{}",str::from_utf8(&context).unwrap());
+                // println!("{:?}",context);
+                print!("{}",str::from_utf8(&context).unwrap());
             }
        }
     }
