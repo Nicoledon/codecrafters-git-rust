@@ -67,9 +67,9 @@ fn main() {
              fs::write(&path, compress_object(header_content.as_bytes()).unwrap()).expect("TODO: panic message");
              println!("{}",hash);
        }else if args.get(1).unwrap() == "ls-tree"  {
-            if args.get(2).unwrap() == "-name-only" {
+            if args.get(2).unwrap() == "--name-only" {
                 let hash = args.get(3).unwrap();
-                println!("{}",hash);
+                // println!("{}",hash);
                 let folder = &hash[0..2];
                 let file  =  &hash[2..];
                 let path = format!(".git/objects/{}/{}", folder, file);
