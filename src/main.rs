@@ -62,6 +62,9 @@ fn walk_dir (path :&Path)->String{
               content += entry.file_name().to_str().unwrap();
               content.push('\0');
               content += &git_object_hash("blob", &content.as_bytes());
+              let file_content = read_to_string(entry.path()).unwrap();
+              let header_content = format!("blob {}\0", file_content.len()) + &file_content;
+              fs::write(&entry.path(), compress_object(header_content.as_bytes()).unwrap()).expect("TODO: panic message");
         }else if entry.file_type().unwrap().is_dir(){
              let text = walk_dir(&entry.path());
             content += "40000";
@@ -69,6 +72,8 @@ fn walk_dir (path :&Path)->String{
             content += entry.file_name().to_str().unwrap();
             content.push('\0');
             content += &text;
+            let header_content = format!("tree {}\0", content.len()) + &content;
+            fs::write(&entry.path(), compress_object(header_content.as_bytes()).unwrap()).expect("TODO: panic message");
         }
     }
     return git_object_hash("tree", &content.as_bytes());
@@ -130,7 +135,7 @@ fn main() {
                 }
             }
        }else if args.get(1).unwrap() == "write-tree" {
-             print!("{}", walk_dir(path.as_path().as_ref()));
+             walk_dir(path.as_path().as_ref());
        }
     }
 }
