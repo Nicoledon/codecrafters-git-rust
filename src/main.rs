@@ -63,8 +63,8 @@ fn walk_dir (path :&Path)->[u8;20]{
               let mode = git_file_mode(entry.path().as_path()).unwrap();
               content.extend_from_slice(mode.as_bytes());
               content.push(b' ');
-            content.extend_from_slice(entry.file_name().as_encoded_bytes()); // 替代 entry.file_name().to_str()...
-            content.push(0);                                         // 替代 content.push('\0')
+            content.extend_from_slice(entry.file_name().as_encoded_bytes());
+            content.push(0);
 
             let file_content: Vec<u8> = std::fs::read(entry.path()).unwrap();
             let raw_hash: [u8; 20] = git_object_hash_raw("blob", &file_content);
@@ -82,7 +82,7 @@ fn walk_dir (path :&Path)->[u8;20]{
             let text = walk_dir(&entry.path());
             content.extend_from_slice("40000".as_bytes());
             content.push(b' ' );
-            content.extend_from_slice(entry.file_name().as_encoded_bytes()); // 替代 entry.file_name().to_str()...
+            content.extend_from_slice(entry.file_name().as_encoded_bytes());
             content.push(0);
             content.extend_from_slice(text.as_slice());
         }
@@ -118,6 +118,7 @@ fn main() {
     // TODO: Uncomment the code below to pass the first stage
     let args: Vec<String> = env::args().collect();
     let path :PathBuf = std::env::current_dir().unwrap();
+    let mut parent:String = String::new();
     if args[1] == "init" {
         fs::create_dir(".git").unwrap();
         fs::create_dir(".git/objects").unwrap();
@@ -156,8 +157,21 @@ fn main() {
                 }
             }
        }else if args.get(1).unwrap() == "write-tree" {
-            let text = walk_dir(path.as_path().as_ref());
-            println!("{}", text.iter().map(|b| format!("{:02x}", b)).collect::<String>());
+           let text = walk_dir(path.as_path().as_ref());
+           let hash = text.iter().map(|b| format!("{:02x}", b)).collect::<String>();
+           println!("{}",&hash);
+           parent = hash;
+       }else if args.get(1).unwrap() == "commit-tree" {
+           let mut temp = &parent;
+           let mut message = args.get(4).unwrap();
+           if args.get(3).unwrap() == "-p"{
+               temp = args.get(4).unwrap();
+               message = args.get(6).unwrap();
+           }
+           let  content = format!("tree {}\nparent {}\n
+author tangzhewen <zhewensmail@gmail.com> <1234567890> <+0000>\n
+committer <tangzhewen> <zhewensmail@gmail.com> <1234567890> <+0000>\n\n{}",args.get(2).unwrap(),temp,message);
+           println!("{}",&content);
        }
     }
 }
