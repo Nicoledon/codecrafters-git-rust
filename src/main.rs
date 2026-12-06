@@ -160,19 +160,29 @@ fn main() {
            let text = walk_dir(path.as_path().as_ref());
            let hash = text.iter().map(|b| format!("{:02x}", b)).collect::<String>();
            println!("{}",&hash);
-           parent = hash;
+           // parent = hash;
        }else if args.get(1).unwrap() == "commit-tree" {
-           let mut temp = &parent;
-           let mut message = args.get(4).unwrap();
+           let temp ;
+           let message;
            if args.get(3).unwrap() == "-p"{
                temp = args.get(4).unwrap();
                message = args.get(6).unwrap();
+           }else{
+               temp = &parent;
+               message = args.get(4).unwrap();
            }
            let  content = format!("tree {}\nparent {}
 author tangzhewen <zhewensmail@gmail.com> <1234567890> <+0000>
 committer <tangzhewen> <zhewensmail@gmail.com> <1234567890> <+0000>\n\n{}",args.get(2).unwrap(),temp,message);
-
-           println!("{}",&content);
+           parent = git_object_hash("commit", content.as_bytes());
+           println!("{}",&parent);
+           let folder = &parent[0..2];
+           let file  =  &parent[2..];
+           let path = format!(".git/objects/{}/{}", folder, file);
+           let path_buf = Path::new(&path);
+           fs::create_dir_all(path_buf.parent().unwrap()).unwrap();
+           let header_content = format!("commit {}\0", content.len()) + &content;
+           fs::write(&path, compress_object(header_content.as_bytes()).unwrap()).expect("TODO: panic message");
        }
     }
 }
