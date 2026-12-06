@@ -168,11 +168,11 @@ fn main() {
                temp = args.get(4).unwrap();
                message = args.get(6).unwrap();
            }
-           let  content = format!("tree {}\nparent {}\n
-author tangzhewen <zhewensmail@gmail.com> <1234567890> <+0000>\n
+           let  content = format!("tree {}\nparent {}
+author tangzhewen <zhewensmail@gmail.com> <1234567890> <+0000>
 committer <tangzhewen> <zhewensmail@gmail.com> <1234567890> <+0000>\n\n{}",args.get(2).unwrap(),temp,message);
 
-           print!("{}",&content);
+           println!("{}",&content);
        }
     }
 }
