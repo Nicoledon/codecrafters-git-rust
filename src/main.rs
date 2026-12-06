@@ -173,7 +173,7 @@ fn main() {
            }
            let  content = format!("tree {}\nparent {}
 author tangzhewen <zhewensmail@gmail.com> <1234567890> <+0000>
-committer <tangzhewen> <zhewensmail@gmail.com> <1234567890> <+0000>\n\n{}",args.get(2).unwrap(),temp,message);
+committer <tangzhewen> <zhewensmail@gmail.com> <1234567890> <+0000>\n\n{}\n",args.get(2).unwrap(),temp,message);
            parent = git_object_hash("commit", content.as_bytes());
            println!("{}",&parent);
            let folder = &parent[0..2];
