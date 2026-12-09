@@ -109,7 +109,50 @@ committer <tangzhewen> <zhewensmail@gmail.com> <1234567890> <+0000>\n\n{}\n", ar
                .unwrap();
            refs_text = refs_text[refs_text.find('\n').unwrap() + 9..].to_string();
            refs_text= refs_text[.. refs_text.find(' ').unwrap()].to_string();
+           let head = refs_text.clone();
            handle_clone(refs_text, &args.get(2).unwrap(), &client, & args.get(3).unwrap()).await;
+           let refs_raw = client
+               .get(format!("{}/info/refs?service=git-upload-pack", args.get(2).unwrap()))
+               .send()
+               .await
+               .unwrap()
+               .bytes()
+               .await
+               .unwrap();
+           let dest = args.get(3).unwrap();
+           let bytes = refs_raw.as_ref();
+           let mut i = 0usize;
+           while i + 4 <= bytes.len() {
+               let len = usize::from_str_radix(std::str::from_utf8(&bytes[i..i + 4]).unwrap(), 16).unwrap();
+               if len == 0 {
+                   i += 4;
+                   continue;
+               }
+               if len < 4 || i + len > bytes.len() {
+                   break;
+               }
+               let pkt = &bytes[i + 4..i + len];
+               i += len;
+               if pkt.starts_with(b"#") || pkt.len() < 41 {
+                   continue;
+               }
+               let sha = std::str::from_utf8(&pkt[..40]).unwrap();
+               let rest = &pkt[41..];
+               let name_end = rest.iter().position(|&b| b == 0 || b == b'\n').unwrap_or(rest.len());
+               let name = std::str::from_utf8(&rest[..name_end]).unwrap();
+               if name == "HEAD" {
+                   let caps = std::str::from_utf8(rest).unwrap_or("");
+                   if let Some(pos) = caps.find("symref=HEAD:") {
+                       let sym = &caps[pos + "symref=HEAD:".len()..];
+                       let sym = sym.split(|c: char| c == ' ' || c == '\n' || c == '\0').next().unwrap();
+                       fs::write(format!("{}/.git/HEAD", dest), format!("ref: {}\n", sym)).unwrap();
+                   }
+               } else if name.starts_with("refs/") {
+                   let path = format!("{}/.git/{}", dest, name);
+                   fs::create_dir_all(Path::new(&path).parent().unwrap()).unwrap();
+                   fs::write(&path, format!("{}\n", sha)).unwrap();
+               }
+           }
        }
     }
 }

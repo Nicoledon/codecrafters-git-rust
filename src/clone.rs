@@ -110,7 +110,6 @@ pub async fn handle_clone(sha:String, url:&str, client: &Client,file_dir:&str) {
             }
             2 =>{
                 let parent = git_object_hash("tree",decompressed.as_slice());
-                // println!("{}", &parent);
                 let folder = &parent[0..2];
                 let file = &parent[2..];
                 let path = format!("{}/.git/objects/{}/{}", file_dir,folder, file);
@@ -122,7 +121,6 @@ pub async fn handle_clone(sha:String, url:&str, client: &Client,file_dir:&str) {
             },
             3=>{
                 let parent = git_object_hash("blob",decompressed.as_slice());
-                // println!("{}", &parent);
                 let folder = &parent[0..2];
                 let file = &parent[2..];
                 let path = format!("{}/.git/objects/{}/{}",file_dir,folder, file);
@@ -224,4 +222,5 @@ pub async fn handle_clone(sha:String, url:&str, client: &Client,file_dir:&str) {
         bytes  =  bytes[bytes.iter().position(|&b| b == b' ').unwrap()+1..].to_vec();
         let file_path = bytes[..bytes.iter().position(|&b| b == b'\n').unwrap()].to_vec();
         restore_file(&String::from_utf8(file_path).unwrap(), file_dir);
+
 }
