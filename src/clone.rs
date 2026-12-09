@@ -25,23 +25,19 @@ pub fn restore_file_helper(path:&str, file_dir :&str , root :&str){
         bytes = bytes[zero+21..].to_vec();
         let folder = &file_path[0..2];
         let file = &file_path[2..];
-        println!("{}",name);
         let dir = format!("{}/{}", file_dir, name);
         let path_buf = Path::new(&dir);
-        println!("{}",dir);
         if mode == *"100644".as_bytes()  || mode == *"100755".as_bytes(){
             let path = format!("{}/.git/objects/{}/{}",root, folder, file);
-            println!("{}",path);
             let mut context = decompress_object(&path).expect("wrong path");
             //TODO : add more path//
             context= context[context.iter().position(|&x| x == b'\0').unwrap()+1..].to_vec();
             fs::write(format!("{}/{}", file_dir, name), &context).expect("cannot write");
         }else if mode == *"40000".as_bytes() {
             fs::create_dir_all(path_buf).unwrap();
-            println!("{}",file_path);
             let folder = &file_path[0..2];
             let file = &file_path[2..];
-            let path = format!("{}/.git/objects/{}/{}",file_dir, folder, file);
+            let path = format!("{}/.git/objects/{}/{}",root, folder, file);
             restore_file_helper(&path, &format!("{}/{}", file_dir, name),root);
         }
     }
@@ -145,7 +141,6 @@ pub async fn handle_clone(sha:String, url:&str, client: &Client,file_dir:&str) {
                 //     index += 1;
                 // }
                 // index += 1;
-                println!("7:sha1 :{}",base_sha1_bytes);
                 let path = format!("{}/.git/objects/{}/{}",file_dir,&base_sha1_bytes[0..2], &base_sha1_bytes[2..]);
                 let mut words = decompress_object(&path).unwrap();
                 let content = words[words.iter().position(|&b| b == b'\0').unwrap()+1..].to_vec();
@@ -165,22 +160,22 @@ pub async fn handle_clone(sha:String, url:&str, client: &Client,file_dir:&str) {
                               offset += *iter.next().unwrap() as usize;
                           }
                           if byte & 0x02 !=0 {
-                              offset += (*iter.next().unwrap() << 8) as usize;
+                              offset += (*iter.next().unwrap() as usize )<< 8  ;
                           }
                           if byte & 0x04 !=0 {
-                              offset += (*iter.next().unwrap() << 16) as usize;
+                              offset += (*iter.next().unwrap()  as usize) << 16;
                           }
                           if byte & 0x08 !=0 {
-                              offset += (*iter.next().unwrap() << 24) as usize;
+                              offset += (*iter.next().unwrap() as usize) << 24 ;
                           }
                           if byte & 0x10 !=0 {
                               size += (*iter.next().unwrap()) as usize;
                           }
                           if byte & 0x20 !=0 {
-                               size += (iter.next().unwrap() << 8) as usize;
+                               size += (*iter.next().unwrap() as usize) << 8;
                           }
                           if byte & 0x40 !=0 {
-                              size += (iter.next().unwrap() << 16) as usize;
+                              size += (*iter.next().unwrap() as usize) << 16;
                           }
                           new_content.extend_from_slice(&content[offset ..offset +size ]);
                       }else{
@@ -199,14 +194,12 @@ pub async fn handle_clone(sha:String, url:&str, client: &Client,file_dir:&str) {
                         let path = format!("{}/.git/objects/{}/{}",file_dir,folder, file);
                         let path_buf = Path::new(&path);
                         fs::create_dir_all(path_buf.parent().unwrap()).unwrap();
-                        let mut header_content = format!("blob {}\0", new_content.len()).as_bytes().to_vec() ;
+                        let mut header_content = format!("tree {}\0", new_content.len()).as_bytes().to_vec() ;
                         header_content.extend_from_slice(&new_content);
                         fs::write(&path, compress_object(&*header_content).unwrap()).expect("TODO: panic message");
                     }
                     "blob"=>{
-                    println!("file_type: {}",file_type);
                         let parent = git_object_hash("blob",new_content.as_slice());
-                        println!("parent: {}",parent);
                         let folder = &parent[0..2];
                         let file = &parent[2..];
                         let path = format!("{}/.git/objects/{}/{}",file_dir,folder, file);
