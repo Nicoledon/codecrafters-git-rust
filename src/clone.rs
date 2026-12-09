@@ -77,7 +77,7 @@ pub async fn handle_clone(sha:String, url:&str, client: &Client,file_dir:&str) {
         // let mut sum  = 0 ;
         // let mut cnt = 1;
         let mut head:u8 = pack_resp[index];
-        let base_sha1_bytes :Vec<u8> ;
+        let mut base_sha1_bytes :String  = String::new();
         let types = (head & (0b111 << 4)) >> 4;
         // sum += head & (0b1111);
         while head & (1 << 7) != 0 {
@@ -88,8 +88,12 @@ pub async fn handle_clone(sha:String, url:&str, client: &Client,file_dir:&str) {
         }
         index += 1;
         if types == 7{
-            base_sha1_bytes = pack_resp[index .. index+20].to_vec();
+            base_sha1_bytes = pack_resp[index .. index+20].to_vec()
+                .iter()
+                .map(|b| format!("{:02x}", b))
+                .collect();
             index = index+20;
+
         }
         let mut decoder = ZlibDecoder::new(&pack_resp[index..]);
         let mut decompressed = Vec::new();
@@ -133,7 +137,89 @@ pub async fn handle_clone(sha:String, url:&str, client: &Client,file_dir:&str) {
                 fs::write(&path, compress_object(&*header_content).unwrap()).expect("TODO: panic message");
             }
             _=>{
-                println!("{}",types);
+                // while head & (1 << 7) != 0 {
+                //     index += 1;
+                // }
+                // index += 1;
+                // while head & (1 << 7) != 0 {
+                //     index += 1;
+                // }
+                // index += 1;
+                println!("7:sha1 :{}",base_sha1_bytes);
+                let path = format!("{}/.git/objects/{}/{}",file_dir,&base_sha1_bytes[0..2], &base_sha1_bytes[2..]);
+                let mut words = decompress_object(&path).unwrap();
+                let content = words[words.iter().position(|&b| b == b'\0').unwrap()+1..].to_vec();
+                words = words[..words.iter().position(|&b| b == b' ').unwrap()].to_vec();
+                let file_type= String::from_utf8(words).unwrap();
+                let mut new_content:Vec<u8>= Vec::new();
+                let mut iter = decompressed.iter();
+                while iter.next().unwrap() & (1<< 7) != 0{
+                }
+                while iter.next().unwrap() & (1<< 7) != 0{
+                }
+                while let Some(byte) = iter.next(){
+                      let mut offset:usize = 0;
+                      let mut size:usize = 0;
+                      if byte &0x80 !=0 {
+                          if byte & 0x01 !=0 {
+                              offset += *iter.next().unwrap() as usize;
+                          }
+                          if byte & 0x02 !=0 {
+                              offset += (*iter.next().unwrap() << 8) as usize;
+                          }
+                          if byte & 0x04 !=0 {
+                              offset += (*iter.next().unwrap() << 16) as usize;
+                          }
+                          if byte & 0x08 !=0 {
+                              offset += (*iter.next().unwrap() << 24) as usize;
+                          }
+                          if byte & 0x10 !=0 {
+                              size += (*iter.next().unwrap()) as usize;
+                          }
+                          if byte & 0x20 !=0 {
+                               size += (iter.next().unwrap() << 8) as usize;
+                          }
+                          if byte & 0x40 !=0 {
+                              size += (iter.next().unwrap() << 16) as usize;
+                          }
+                          new_content.extend_from_slice(&content[offset ..offset +size ]);
+                      }else{
+                         let len = (byte & 0x7f) as usize;
+                          for i in 0..len{
+                              new_content.push(*iter.next().unwrap());
+                          }
+                      }
+                }
+                match file_type.as_str(){
+                    "tree"=>{
+                        let parent = git_object_hash("tree",new_content.as_slice());
+                        // println!("{}", &parent);
+                        let folder = &parent[0..2];
+                        let file = &parent[2..];
+                        let path = format!("{}/.git/objects/{}/{}",file_dir,folder, file);
+                        let path_buf = Path::new(&path);
+                        fs::create_dir_all(path_buf.parent().unwrap()).unwrap();
+                        let mut header_content = format!("blob {}\0", new_content.len()).as_bytes().to_vec() ;
+                        header_content.extend_from_slice(&new_content);
+                        fs::write(&path, compress_object(&*header_content).unwrap()).expect("TODO: panic message");
+                    }
+                    "blob"=>{
+                    println!("file_type: {}",file_type);
+                        let parent = git_object_hash("blob",new_content.as_slice());
+                        println!("parent: {}",parent);
+                        let folder = &parent[0..2];
+                        let file = &parent[2..];
+                        let path = format!("{}/.git/objects/{}/{}",file_dir,folder, file);
+                        let path_buf = Path::new(&path);
+                        fs::create_dir_all(path_buf.parent().unwrap()).unwrap();
+                        let mut header_content = format!("blob {}\0", new_content.len()).as_bytes().to_vec() ;
+                        header_content.extend_from_slice(&new_content);
+                        fs::write(&path, compress_object(&*header_content).unwrap()).expect("TODO: panic message");
+                    }
+                    _=>{
+                        panic!("{}",file_type)
+                    }
+                }
             }
         }
     }

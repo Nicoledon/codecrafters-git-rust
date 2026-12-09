@@ -2,7 +2,7 @@
 name: clone-debug-plan
 description: >-
   Diagnoses CodeCrafters git clone bugs in plan mode without editing code.
-  Runs ./your_program.sh clone https://github.com/test/HelloWorld and inspects
+  Runs ./your_program.sh clone https://github.com/codecrafters-io/git-sample-1 testdir and inspects
   GET refs / POST git-upload-pack responses. Use when debugging clone, upload-pack,
   pack responses that look like HTML, or when the user asks to find clone bugs
   without changing code.
@@ -22,7 +22,7 @@ disable-model-invocation: true
 From the repo root, run exactly:
 
 ```sh
-./your_program.sh clone https://github.com/test/HelloWorld
+./your_program.sh clone https://github.com/codecrafters-io/git-sample-1 testdir
 ```
 
 Use this as the reproduction command. Do not substitute another URL unless the user gives one.
