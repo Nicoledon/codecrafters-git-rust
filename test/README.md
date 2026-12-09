@@ -1,4 +1,0 @@
-HelloWorld
-==========
-
-Create hello world
